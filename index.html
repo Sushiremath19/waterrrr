@@ -1,0 +1,2388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Water Quality Image Analysis Dashboard</title>
+
+  <!-- Google Font -->
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* ================== THEME TOKENS ================== */
+    :root {
+      --bg-body: #f3f4f6;
+      --bg-surface: #ffffff;
+      --bg-panel: #ffffff;
+      --bg-stat: #ffffff;
+
+      --border-soft: rgba(209, 213, 219, 1);
+      --border-subtle: rgba(229, 231, 235, 1);
+      --shadow-main: 0 18px 40px rgba(148, 163, 184, 0.25);
+
+      --text-main: #111827;
+      --text-muted: #4b5563;
+      --text-soft: #6b7280;
+
+      --table-header-bg: #f9fafb;
+      --table-row-border: #e5e7eb;
+      --hover-row-bg: #f3f4f6;
+      --grid-color: rgba(209, 213, 219, 0.9);
+
+      --badge-bg: #eff6ff;
+      --badge-border: #bfdbfe;
+      --badge-dot: #2563eb;
+
+      --primary: #2563eb;
+      --primary-soft: #dbeafe;
+
+      --card-radius: 14px;
+    }
+
+    :root[data-theme="dark"] {
+      --bg-body: #020617;
+      --bg-surface: #020617;
+      --bg-panel: #020617;
+      --bg-stat: #020617;
+
+      --border-soft: rgba(31, 41, 55, 1);
+      --border-subtle: rgba(31, 41, 55, 1);
+      --shadow-main: 0 20px 50px rgba(15, 23, 42, 0.75);
+
+      --text-main: #e5e7eb;
+      --text-muted: #9ca3af;
+      --text-soft: #6b7280;
+
+      --table-header-bg: #020617;
+      --table-row-border: #1f2937;
+      --hover-row-bg: #111827;
+      --grid-color: rgba(55, 65, 81, 0.8);
+
+      --badge-bg: rgba(59, 130, 246, 0.1);
+      --badge-border: rgba(59, 130, 246, 0.7);
+      --badge-dot: #60a5fa;
+
+      --primary: #60a5fa;
+      --primary-soft: rgba(37, 99, 235, 0.14);
+    }
+
+    /* ================== GLOBAL BACKGROUND & ANIMATIONS ================== */
+    body {
+      font-family: "Poppins", sans-serif;
+      background: radial-gradient(circle at top, #e5e7eb 0, var(--bg-body) 55%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      padding: 24px;
+      transition: background 0.3s ease, color 0.3s ease;
+      position: relative;
+      overflow-x: hidden;
+      z-index: 0;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 12px;
+      }
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: -30%;
+      background:
+        radial-gradient(circle at 10% 0%, rgba(59, 130, 246, 0.18), transparent 55%),
+        radial-gradient(circle at 90% 100%, rgba(16, 185, 129, 0.16), transparent 55%);
+      z-index: -1;
+      opacity: 1;
+      pointer-events: none;
+      animation: floatBackground 18s ease-in-out infinite alternate;
+    }
+
+    :root[data-theme="dark"] body::before {
+      background:
+        radial-gradient(circle at 0% 0%, rgba(59, 130, 246, 0.25), transparent 55%),
+        radial-gradient(circle at 100% 100%, rgba(56, 189, 248, 0.18), transparent 55%);
+      opacity: 0.9;
+    }
+
+    @keyframes floatBackground {
+      0% {
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+      100% {
+        transform: translate3d(-30px, 20px, 0) scale(1.05);
+      }
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1180px;
+      background: linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.76),
+          rgba(255, 255, 255, 0.94)
+        );
+      border-radius: 18px;
+      box-shadow: var(--shadow-main);
+      border: 1px solid var(--border-subtle);
+      padding: 18px 20px 22px;
+      position: relative;
+      z-index: 1;
+      backdrop-filter: blur(16px);
+      animation: fadeInUp 0.5s ease-out;
+    }
+
+    :root[data-theme="dark"] .app {
+      background: linear-gradient(
+        145deg,
+        rgba(15, 23, 42, 0.96),
+        rgba(15, 23, 42, 0.98)
+      );
+      backdrop-filter: blur(12px);
+    }
+
+    @media (max-width: 640px) {
+      .app {
+        padding: 14px 12px 18px;
+      }
+    }
+
+    @keyframes fadeInUp {
+      0% {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .app::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg,
+        rgba(59, 130, 246, 0.55),
+        rgba(56, 189, 248, 0.4),
+        rgba(16, 185, 129, 0.5));
+      opacity: 0.22;
+      height: 3px;
+      top: -1px;
+      left: 10%;
+      right: 10%;
+      margin: auto;
+      filter: blur(0.6px);
+      pointer-events: none;
+    }
+
+    /* ================== TOP BAR ================== */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: radial-gradient(circle at 30% 0%, #60a5fa, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 600;
+      color: #ffffff;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 18px rgba(37, 99, 235, 0.5);
+    }
+
+    .brand-logo::after {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: conic-gradient(
+        from 220deg,
+        transparent 0 30%,
+        rgba(191, 219, 254, 0.45) 40%,
+        transparent 60% 100%
+      );
+      animation: rotateGlow 8s linear infinite;
+      opacity: 0.7;
+    }
+
+    @keyframes rotateGlow {
+      0% {
+        transform: rotate(0deg);
+      }
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-title {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .brand-subtitle {
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .top-right {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    button,
+    select,
+    input[type="number"] {
+      font-family: inherit;
+    }
+
+    button {
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: #ffffff;
+      color: var(--text-main);
+      padding: 6px 12px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        color 0.2s ease,
+        transform 0.12s ease,
+        box-shadow 0.12s ease;
+    }
+
+    :root[data-theme="dark"] button {
+      background: #020617;
+    }
+
+    button:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+    }
+
+    button:active {
+      transform: translateY(0);
+      box-shadow: none;
+    }
+
+    button.primary {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 10px 22px rgba(37, 99, 235, 0.35);
+    }
+
+    button.primary:hover {
+      filter: brightness(1.04);
+    }
+
+    .chip {
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      padding: 4px 10px;
+      font-size: 11px;
+      color: var(--text-soft);
+      background: rgba(255, 255, 255, 0.75);
+      backdrop-filter: blur(6px);
+    }
+
+    :root[data-theme="dark"] .chip {
+      background: rgba(15, 23, 42, 0.8);
+    }
+
+    .version-pill {
+      border-radius: 999px;
+      padding: 3px 10px;
+      font-size: 11px;
+      border: 1px solid rgba(148, 163, 184, 0.7);
+      color: var(--text-soft);
+      background: radial-gradient(
+        circle at 0% 0%,
+        rgba(59, 130, 246, 0.16),
+        transparent 65%
+      );
+      backdrop-filter: blur(6px);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .version-pill::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(
+        120deg,
+        transparent,
+        rgba(248, 250, 252, 0.7),
+        transparent
+      );
+      transform: translateX(-120%);
+      animation: versionShine 4.5s ease-in-out infinite;
+    }
+
+    .version-pill::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.9);
+    }
+
+    @keyframes versionShine {
+      0% {
+        transform: translateX(-120%);
+        opacity: 0;
+      }
+      40% {
+        transform: translateX(40%);
+        opacity: 1;
+      }
+      100% {
+        transform: translateX(140%);
+        opacity: 0;
+      }
+    }
+
+    /* ================== HEADER SECTION ================== */
+    .header {
+      margin-top: 12px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--badge-bg);
+      color: var(--badge-dot);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--badge-border);
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--badge-dot);
+      box-shadow: 0 0 6px rgba(96, 165, 250, 0.9);
+      animation: pulseDot 2s ease-out infinite;
+    }
+
+    @keyframes pulseDot {
+      0% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.15);
+        opacity: 0.75;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .header h1 {
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    .header p {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .controls-row {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .file-input-label {
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: #ffffff;
+      color: var(--text-main);
+      padding: 7px 13px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition:
+        border-color 0.2s ease,
+        background-color 0.2s ease,
+        transform 0.12s ease,
+        box-shadow 0.12s ease;
+    }
+
+    :root[data-theme="dark"] .file-input-label {
+      background: #020617;
+    }
+
+    .file-input-label:hover {
+      border-color: var(--primary);
+      transform: translateY(-1px);
+      box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+    }
+
+    .file-input-label span {
+      font-size: 14px;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    select,
+    input[type="number"] {
+      border-radius: 999px;
+      border: 1px solid var(--border-soft);
+      background: transparent;
+      color: var(--text-main);
+      padding: 6px 10px;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+
+    input[type="number"] {
+      width: 80px;
+      text-align: center;
+    }
+
+    select:focus,
+    input[type="number"]:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, 0.25);
+      background-color: rgba(255, 255, 255, 0.85);
+    }
+
+    :root[data-theme="dark"] select:focus,
+    :root[data-theme="dark"] input[type="number"]:focus {
+      background-color: rgba(15, 23, 42, 0.9);
+    }
+
+    .chart-type-group {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    .chart-type-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .chart-type-group input {
+      cursor: pointer;
+    }
+
+    /* ================== STATS & SUMMARY ================== */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin: 14px 0 10px;
+    }
+
+    .stat-card {
+      background: var(--bg-stat);
+      border-radius: var(--card-radius);
+      padding: 10px 12px;
+      border: 1px solid var(--border-subtle);
+      position: relative;
+      overflow: hidden;
+      transition:
+        transform 0.16s ease,
+        box-shadow 0.16s ease,
+        border-color 0.16s ease;
+    }
+
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        120deg,
+        rgba(59, 130, 246, 0.08),
+        transparent,
+        rgba(45, 212, 191, 0.08)
+      );
+      opacity: 0;
+      transform: translateX(-25%);
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      pointer-events: none;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 30px rgba(15, 23, 42, 0.16);
+      border-color: var(--border-soft);
+    }
+
+    .stat-card:hover::before {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-soft);
+      margin-bottom: 4px;
+    }
+
+    .stat-main-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .stat-value {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .stat-unit {
+      font-size: 11px;
+      color: var(--text-soft);
+      margin-left: 4px;
+    }
+
+    .stat-status {
+      margin-top: 4px;
+      font-size: 11px;
+      padding: 2px 8px;
+      display: inline-flex;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+
+    .status-good {
+      background: rgba(22, 163, 74, 0.1);
+      color: #16a34a;
+      border-color: rgba(22, 163, 74, 0.3);
+    }
+
+    .status-warning {
+      background: rgba(234, 179, 8, 0.12);
+      color: #ca8a04;
+      border-color: rgba(234, 179, 8, 0.3);
+    }
+
+    .status-bad {
+      background: rgba(239, 68, 68, 0.1);
+      color: #dc2626;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--text-soft);
+      margin-bottom: 12px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(249, 250, 251, 0.9);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(6px);
+    }
+
+    :root[data-theme="dark"] .summary-strip {
+      background: rgba(15, 23, 42, 0.9);
+      border-color: #111827;
+    }
+
+    .summary-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .summary-pill {
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 11px;
+      border: 1px solid var(--border-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .summary-pill.good {
+      background: rgba(22, 163, 74, 0.08);
+      color: #15803d;
+      border-color: rgba(22, 163, 74, 0.3);
+    }
+
+    .summary-pill.poor {
+      background: rgba(239, 68, 68, 0.08);
+      color: #b91c1c;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    /* ================== TABS / PAGES ================== */
+    .tabs-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
+      padding-bottom: 4px;
+    }
+
+    .nav-tab {
+      border-radius: 999px;
+      border: 1px solid transparent;
+      padding: 5px 11px;
+      font-size: 12px;
+      background: transparent;
+      color: var(--text-soft);
+      cursor: pointer;
+      transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease,
+        transform 0.12s ease;
+    }
+
+    .nav-tab.active {
+      background: var(--primary-soft);
+      border-color: var(--primary);
+      color: var(--primary);
+      transform: translateY(-1px);
+    }
+
+    .page-container {
+      margin-top: 6px;
+    }
+
+    .page {
+      display: none;
+      animation: fadeInPage 0.23s ease-out;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    @keyframes fadeInPage {
+      from {
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ================== PANELS & LAYOUT ================== */
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.6fr);
+      gap: 16px;
+      align-items: flex-start;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--bg-panel);
+      border-radius: var(--card-radius);
+      padding: 14px;
+      border: 1px solid var(--border-subtle);
+      position: relative;
+      overflow: hidden;
+      transition:
+        transform 0.16s ease,
+        box-shadow 0.16s ease,
+        border-color 0.16s ease;
+    }
+
+    .panel::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(
+        120deg,
+        rgba(59, 130, 246, 0.08),
+        transparent,
+        rgba(56, 189, 248, 0.08)
+      );
+      opacity: 0;
+      transform: translateX(-15%);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+      pointer-events: none;
+    }
+
+    .panel:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 16px 34px rgba(15, 23, 42, 0.18);
+      border-color: var(--border-soft);
+    }
+
+    .panel:hover::before {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .panel h2 {
+      font-size: 14px;
+      font-weight: 500;
+      margin-bottom: 4px;
+    }
+
+    .panel-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .panel-title-with-live {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .live-pill {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border-radius: 999px;
+      padding: 2px 8px;
+      border: 1px solid rgba(248, 113, 113, 0.8);
+      color: #b91c1c;
+      background: rgba(254, 242, 242, 0.95);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    :root[data-theme="dark"] .live-pill {
+      background: rgba(127, 29, 29, 0.85);
+      color: #fecaca;
+      border-color: rgba(248, 113, 113, 0.9);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #ef4444;
+      box-shadow: 0 0 8px rgba(239, 68, 68, 0.9);
+      animation: livePulse 1.3s ease-in-out infinite;
+    }
+
+    @keyframes livePulse {
+      0% {
+        transform: scale(1);
+        opacity: 0.9;
+      }
+      50% {
+        transform: scale(1.35);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 0.8;
+      }
+    }
+
+    .image-preview-wrapper {
+      border-radius: 10px;
+      border: 1px dashed var(--border-soft);
+      padding: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 170px;
+      background: #f9fafb;
+      position: relative;
+      overflow: hidden;
+    }
+
+    :root[data-theme="dark"] .image-preview-wrapper {
+      background: #020617;
+    }
+
+    #webcamVideo,
+    #displayCanvas {
+      max-width: 100%;
+      max-height: 210px;
+      border-radius: 8px;
+      object-fit: contain;
+      display: none;
+    }
+
+    .preview-placeholder {
+      font-size: 11px;
+      color: var(--text-soft);
+      text-align: center;
+    }
+
+    #selectionRect {
+      position: absolute;
+      border: 1px solid var(--primary);
+      background: rgba(37, 99, 235, 0.08);
+      display: none;
+      pointer-events: none;
+    }
+
+    .scan-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        135deg,
+        rgba(15, 23, 42, 0.85),
+        rgba(15, 23, 42, 0.9)
+      );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    :root[data-theme="light"] .scan-overlay {
+      background: linear-gradient(
+        135deg,
+        rgba(15, 23, 42, 0.5),
+        rgba(15, 23, 42, 0.65)
+      );
+    }
+
+    .scan-overlay.active {
+      opacity: 1;
+    }
+
+    .scan-line {
+      position: absolute;
+      width: 140%;
+      height: 2px;
+      background: linear-gradient(
+        to right,
+        transparent,
+        rgba(59, 130, 246, 0.9),
+        rgba(96, 165, 250, 0.95),
+        transparent
+      );
+      box-shadow: 0 0 10px rgba(59, 130, 246, 0.8);
+      animation: scanMove 1.4s linear infinite;
+    }
+
+    @keyframes scanMove {
+      0% {
+        transform: translateY(-60%);
+      }
+      100% {
+        transform: translateY(60%);
+      }
+    }
+
+    .scan-label {
+      position: relative;
+      font-size: 11px;
+      color: #e5e7eb;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      background: rgba(15, 23, 42, 0.6);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .scan-label-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #60a5fa;
+      box-shadow: 0 0 8px rgba(96, 165, 250, 0.9);
+      animation: scanDot 1.2s ease-in-out infinite;
+    }
+
+    @keyframes scanDot {
+      0% {
+        transform: scale(1);
+        opacity: 1;
+      }
+      50% {
+        transform: scale(1.3);
+        opacity: 0.7;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .no-data {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 6px;
+    }
+
+    .quality-label {
+      margin-top: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(3px);
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .quality-label.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .quality-good {
+      color: #15803d;
+    }
+
+    .quality-poor {
+      color: #b91c1c;
+    }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 900px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* ================== TABLE ================== */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+
+    thead {
+      background: var(--table-header-bg);
+    }
+
+    th,
+    td {
+      padding: 6px 8px;
+      text-align: right;
+      border-bottom: 1px solid var(--table-row-border);
+      white-space: nowrap;
+    }
+
+    th:first-child,
+    td:first-child {
+      text-align: left;
+    }
+
+    th {
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    tbody tr:hover {
+      background: var(--hover-row-bg);
+    }
+
+    .quality-badge {
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-size: 10px;
+      border: 1px solid var(--border-soft);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .quality-badge.good {
+      background: rgba(22, 163, 74, 0.08);
+      color: #15803d;
+      border-color: rgba(22, 163, 74, 0.3);
+    }
+
+    .quality-badge.poor {
+      background: rgba(239, 68, 68, 0.08);
+      color: #b91c1c;
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .table-row-latest {
+      position: relative;
+      animation: rowHighlight 1.4s ease-out 1;
+    }
+
+    @keyframes rowHighlight {
+      0% {
+        background: rgba(59, 130, 246, 0.04);
+      }
+      40% {
+        background: rgba(59, 130, 246, 0.14);
+      }
+      100% {
+        background: transparent;
+      }
+    }
+
+    .footer-note {
+      margin-top: 8px;
+      font-size: 10px;
+      color: var(--text-soft);
+      text-align: right;
+    }
+
+    /* ================== SETTINGS & ABOUT ================== */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+      align-items: center;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--text-muted);
+      flex-wrap: wrap;
+    }
+
+    .setting-row span {
+      min-width: 56px;
+    }
+
+    .about-list {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: 16px;
+      margin-top: 6px;
+    }
+
+    .about-list li {
+      margin-bottom: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- Top bar -->
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-logo">WQ</div>
+        <div class="brand-text">
+          <div class="brand-title">Water Quality Dashboard</div>
+          <div class="brand-subtitle">Image-based estimation (demo)</div>
+        </div>
+      </div>
+      <div class="top-right">
+        <span class="chip">Front-end: HTML · CSS · JS · Chart.js</span>
+        <span class="version-pill">Real-time demo · v1.0</span>
+        <button id="themeToggle">🌙 Dark Mode</button>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <div class="header">
+      <div class="badge">
+        <span class="badge-dot"></span>
+        Uses your Python logic (pH, DO, Nitrate, Turbidity)
+      </div>
+      <h1>Water Quality Image Analysis</h1>
+      <p>
+        Upload or capture water sample images, analyse using simple image features,
+        visualise the results, and tune acceptable limits. Intended for learning and demo purposes.
+      </p>
+
+      <div class="controls-row">
+        <label for="fileInput" class="file-input-label">
+          <span>📷</span> Upload Sample Image
+        </label>
+        <input type="file" accept="image/*" id="fileInput" />
+
+        <button id="startWebcamBtn">Start Webcam</button>
+        <button id="captureWebcamBtn" disabled>Capture</button>
+
+        <select id="parameterSelect">
+          <option value="pH">pH</option>
+          <option value="turbidity">Turbidity (Gray Mean)</option>
+          <option value="do">Dissolved Oxygen (mg/L)</option>
+          <option value="nitrate">Nitrate (mg/L)</option>
+        </select>
+
+        <div class="chart-type-group">
+          <span>Chart:</span>
+          <label>
+            <input type="radio" name="chartType" value="bar" checked />
+            Bar
+          </label>
+          <label>
+            <input type="radio" name="chartType" value="line" />
+            Line
+          </label>
+        </div>
+
+        <button class="primary" id="resetBtn">Reset Charts</button>
+        <button id="downloadReportBtn">Download Report</button>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">pH (Latest sample)</div>
+        <div class="stat-main-row">
+          <div>
+            <span class="stat-value" id="statPH">-</span>
+            <span class="stat-unit">pH</span>
+          </div>
+        </div>
+        <div class="stat-status" id="statPHStatus">Upload or capture an image</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Turbidity</div>
+        <div class="stat-main-row">
+          <div>
+            <span class="stat-value" id="statTurbidity">-</span>
+            <span class="stat-unit">Mean gray (0–255)</span>
+          </div>
+        </div>
+        <div class="stat-status" id="statTurbidityStatus">Upload or capture an image</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Dissolved Oxygen</div>
+        <div class="stat-main-row">
+          <div>
+            <span class="stat-value" id="statDO">-</span>
+            <span class="stat-unit">mg/L</span>
+          </div>
+        </div>
+        <div class="stat-status" id="statDOStatus">Upload or capture an image</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-label">Nitrate</div>
+        <div class="stat-main-row">
+          <div>
+            <span class="stat-value" id="statNitrate">-</span>
+            <span class="stat-unit">mg/L</span>
+          </div>
+        </div>
+        <div class="stat-status" id="statNitrateStatus">Upload or capture an image</div>
+      </div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary-strip">
+      <div class="summary-group">
+        <span>Samples analysed:</span>
+        <strong id="summaryTotal">0</strong>
+      </div>
+      <div class="summary-group">
+        <span class="summary-pill good">
+          Good: <span id="summaryGood">0</span>
+        </span>
+        <span class="summary-pill poor">
+          Poor: <span id="summaryPoor">0</span>
+        </span>
+      </div>
+      <div class="summary-group">
+        <span>Last update:</span>
+        <span id="summaryUpdated">–</span>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tabs-row">
+      <button class="nav-tab active" data-target="page-dashboard">Dashboard</button>
+      <button class="nav-tab" data-target="page-settings">Quality Limits</button>
+      <button class="nav-tab" data-target="page-about">Help / About</button>
+    </div>
+
+    <!-- Pages -->
+    <div class="page-container">
+      <!-- Dashboard -->
+      <div class="page active" id="page-dashboard">
+        <div class="layout">
+          <!-- Left: Image -->
+          <div class="panel">
+            <h2 class="panel-title-with-live">
+              <span>Water sample image</span>
+              <span class="live-pill"><span class="live-dot"></span>Live</span>
+            </h2>
+            <p class="panel-subtitle">
+              pH from mean hue (HSV), DO from brightness, turbidity from mean gray,
+              nitrate randomly between 4–10 (demo only).
+            </p>
+
+            <div class="image-preview-wrapper">
+              <video id="webcamVideo" autoplay playsinline></video>
+              <canvas id="displayCanvas"></canvas>
+              <div id="previewPlaceholder" class="preview-placeholder">
+                No image selected yet.<br />
+                Use “Upload Sample Image” or “Start Webcam”.<br />
+                After image appears, click and drag to select only the water area.
+              </div>
+              <div id="selectionRect"></div>
+
+              <!-- Scanning overlay -->
+              <div id="scanOverlay" class="scan-overlay">
+                <div class="scan-line"></div>
+                <div class="scan-label">
+                  <span class="scan-label-dot"></span>
+                  Analysing sample...
+                </div>
+              </div>
+            </div>
+
+            <p class="panel-subtitle" style="margin-top: 6px;">
+              This is an educational estimation only. Real water testing must use calibrated sensors.
+            </p>
+
+            <div id="latestSampleInfo" class="no-data">
+              No samples analysed yet.
+            </div>
+            <div id="latestQuality" class="quality-label"></div>
+          </div>
+
+          <!-- Right: Charts + Table -->
+          <div class="panel">
+            <h2>Visual analytics</h2>
+            <p class="panel-subtitle">
+              Left: bar/line chart across all samples. Right: doughnut chart of the latest sample (normalized).
+            </p>
+
+            <div class="charts-grid">
+              <div>
+                <div style="height: 220px;">
+                  <canvas id="waterChart"></canvas>
+                </div>
+                <div id="noChartData" class="no-data">Add at least one sample to see charts.</div>
+              </div>
+              <div>
+                <div style="height: 220px;">
+                  <canvas id="pieChart"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <h2 style="margin-top: 8px;">Sample history</h2>
+            <p class="panel-subtitle">
+              Default acceptable ranges: pH 6.5–7.5, turbidity 0–150, DO 6–9 mg/L, nitrate 0–10 mg/L.
+            </p>
+
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Sample</th>
+                    <th>pH</th>
+                    <th>Turbidity</th>
+                    <th>DO</th>
+                    <th>Nitrate</th>
+                    <th>Quality</th>
+                  </tr>
+                </thead>
+                <tbody id="dataTableBody"></tbody>
+              </table>
+            </div>
+            <div class="footer-note">
+              Logic derived from: estimate_pH(), estimate_Dissolved_Oxygen(), estimate_Nitrate().
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings -->
+      <div class="page" id="page-settings">
+        <div class="panel">
+          <h2>Quality limits</h2>
+          <p class="panel-subtitle">
+            Adjust acceptable ranges. All stored samples will be re-evaluated after applying.
+          </p>
+
+          <div class="settings-grid">
+            <div class="setting-row">
+              <span>pH:</span>
+              <label>Min <input type="number" id="phMin" step="0.1" /></label>
+              <label>Max <input type="number" id="phMax" step="0.1" /></label>
+            </div>
+
+            <div class="setting-row">
+              <span>Turbidity:</span>
+              <label>Min <input type="number" id="turbMin" step="1" /></label>
+              <label>Max <input type="number" id="turbMax" step="1" /></label>
+            </div>
+
+            <div class="setting-row">
+              <span>DO:</span>
+              <label>Min <input type="number" id="doMin" step="0.1" /></label>
+              <label>Max <input type="number" id="doMax" step="0.1" /></label>
+            </div>
+
+            <div class="setting-row">
+              <span>Nitrate:</span>
+              <label>Min <input type="number" id="niMin" step="0.1" /></label>
+              <label>Max <input type="number" id="niMax" step="0.1" /></label>
+            </div>
+
+            <div class="setting-row" style="justify-content:flex-end;">
+              <button class="primary" id="applyLimitsBtn">Apply limits</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- About -->
+      <div class="page" id="page-about">
+        <div class="panel">
+          <h2>How this demo works</h2>
+          <p class="panel-subtitle">
+            This project is a front-end visualisation of simple water-quality estimation based on image features.
+          </p>
+
+          <ul class="about-list">
+            <li><strong>Input:</strong> Upload an image or capture using webcam.</li>
+            <li><strong>ROI selection:</strong> Click and drag on the image to focus only on the water area.</li>
+            <li><strong>Region types:</strong> Classified as <em>Water</em>, <em>Human region</em>, or <em>Background / object</em>.</li>
+            <li><strong>Water samples:</strong> Use hue/brightness/gray to estimate pH, DO, turbidity and random nitrate.</li>
+            <li><strong>Non-water samples:</strong> Still logged in the table & charts but clearly labelled as “Non-water”.</li>
+            <li><strong>Algae handling:</strong> Very green, saturated water is forced to “Poor (Possible algal / greenish water)”.</li>
+            <li><strong>Charts:</strong> Parameter chart + doughnut chart for latest sample.</li>
+            <li><strong>Report:</strong> Download text report with all samples.</li>
+          </ul>
+
+          <p class="panel-subtitle" style="margin-top: 8px;">
+            This is meant for learning computer vision, data visualization, and IoT-style dashboards — not as a
+            replacement for real laboratory measurements.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hidden canvas -->
+  <canvas id="analysisCanvas" style="display:none;"></canvas>
+
+  <script>
+    // ================= Theme Handling =======================
+    const themeToggle = document.getElementById("themeToggle");
+    let currentTheme = "light";
+
+    function applyTheme(theme) {
+      currentTheme = theme;
+      document.documentElement.setAttribute("data-theme", theme);
+      localStorage.setItem("waterDashboardTheme", theme);
+      themeToggle.textContent = theme === "light" ? "🌙 Dark Mode" : "☀️ Light Mode";
+      updateChart();
+      updatePieChart();
+    }
+
+    // ================= Utility Functions ====================
+    function clamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function rgbToHsv(r, g, b) {
+      r /= 255;
+      g /= 255;
+      b /= 255;
+      const max = Math.max(r, g, b);
+      const min = Math.min(r, g, b);
+      const d = max - min;
+
+      let h = 0;
+      if (d === 0) {
+        h = 0;
+      } else if (max === r) {
+        h = ((g - b) / d) % 6;
+      } else if (max === g) {
+        h = (b - r) / d + 2;
+      } else {
+        h = (r - g) / d + 4;
+      }
+
+      h *= 60;
+      if (h < 0) h += 360;
+
+      const v = max;
+      const s = max === 0 ? 0 : d / max;
+      return { h, s, v };
+    }
+
+    function getChartColors() {
+      const styles = getComputedStyle(document.documentElement);
+      return {
+        text: styles.getPropertyValue("--text-main").trim() || "#111827",
+        grid: styles.getPropertyValue("--grid-color").trim() || "rgba(209,213,219,0.9)"
+      };
+    }
+
+    // ================ Global State ==========================
+    let samples = [];
+    let sampleCount = 0;
+    let waterChart = null;
+    let pieChart = null;
+    let chartType = "bar";
+    let webcamStream = null;
+
+    const acceptableLimits = {
+      pH: [6.5, 7.5],
+      Turbidity: [0, 150],
+      Dissolved_Oxygen: [6, 9],
+      Nitrate: [0, 10]
+    };
+
+    // ================ DOM Elements ==========================
+    const fileInput = document.getElementById("fileInput");
+    const webcamVideo = document.getElementById("webcamVideo");
+    const displayCanvas = document.getElementById("displayCanvas");
+    const selectionRect = document.getElementById("selectionRect");
+    const previewPlaceholder = document.getElementById("previewPlaceholder");
+    const analysisCanvas = document.getElementById("analysisCanvas");
+    const parameterSelect = document.getElementById("parameterSelect");
+    const resetBtn = document.getElementById("resetBtn");
+    const noChartData = document.getElementById("noChartData");
+    const latestSampleInfo = document.getElementById("latestSampleInfo");
+    const latestQuality = document.getElementById("latestQuality");
+    const applyLimitsBtn = document.getElementById("applyLimitsBtn");
+    const downloadReportBtn = document.getElementById("downloadReportBtn");
+    const startWebcamBtn = document.getElementById("startWebcamBtn");
+    const captureWebcamBtn = document.getElementById("captureWebcamBtn");
+    const scanOverlay = document.getElementById("scanOverlay");
+
+    const statPH = document.getElementById("statPH");
+    const statPHStatus = document.getElementById("statPHStatus");
+    const statTurbidity = document.getElementById("statTurbidity");
+    const statTurbidityStatus = document.getElementById("statTurbidityStatus");
+    const statDO = document.getElementById("statDO");
+    const statDOStatus = document.getElementById("statDOStatus");
+    const statNitrate = document.getElementById("statNitrate");
+    const statNitrateStatus = document.getElementById("statNitrateStatus");
+
+    const phMinInput = document.getElementById("phMin");
+    const phMaxInput = document.getElementById("phMax");
+    const turbMinInput = document.getElementById("turbMin");
+    const turbMaxInput = document.getElementById("turbMax");
+    const doMinInput = document.getElementById("doMin");
+    const doMaxInput = document.getElementById("doMax");
+    const niMinInput = document.getElementById("niMin");
+    const niMaxInput = document.getElementById("niMax");
+
+    const summaryTotal = document.getElementById("summaryTotal");
+    const summaryGood = document.getElementById("summaryGood");
+    const summaryPoor = document.getElementById("summaryPoor");
+    const summaryUpdated = document.getElementById("summaryUpdated");
+
+    let displayCtx = displayCanvas.getContext("2d");
+
+    // ============ Canvas Crop Selection State ===============
+    let isSelecting = false;
+    let startXCanvas = 0;
+    let startYCanvas = 0;
+    let currentSelection = null;
+
+    // ================= Tabs / Pages =========================
+    const tabButtons = document.querySelectorAll(".nav-tab");
+    const pages = document.querySelectorAll(".page");
+
+    tabButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const targetId = btn.dataset.target;
+        tabButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        pages.forEach((p) => {
+          p.id === targetId ? p.classList.add("active") : p.classList.remove("active");
+        });
+        if (targetId === "page-dashboard") {
+          updateChart();
+          updatePieChart();
+        }
+      });
+    });
+
+    // ================= Chart Type ===========================
+    document.querySelectorAll('input[name="chartType"]').forEach((radio) => {
+      radio.addEventListener("change", (e) => {
+        chartType = e.target.value;
+        updateChart();
+      });
+    });
+
+    // ========== Scan overlay helpers ==========
+    function startAnalysisAnimation() {
+      scanOverlay.classList.add("active");
+    }
+
+    function stopAnalysisAnimation() {
+      scanOverlay.classList.remove("active");
+    }
+
+    function withAnalysisAnimation(fn) {
+      startAnalysisAnimation();
+      setTimeout(() => {
+        try {
+          fn();
+        } finally {
+          stopAnalysisAnimation();
+        }
+      }, 450);
+    }
+
+    // === Region classification: water / human / background ===
+    function classifyRegion(metrics) {
+      const { meanHue, meanBrightness, meanGray, meanSat } = metrics;
+
+      // Human / skin-like
+      const hueSkinLike =
+        (meanHue >= 0 && meanHue <= 55) ||      // red → yellow
+        (meanHue >= 330 && meanHue <= 360);     // wrap-around near red
+      const satSkinLike = meanSat >= 20 && meanSat <= 65;
+      const brightSkinLike = meanBrightness >= 30 && meanBrightness <= 240;
+
+      if (hueSkinLike && satSkinLike && brightSkinLike) {
+        return "human";
+      }
+
+      // Typical water paths
+      let scoreBlue = 0;
+      if (meanHue >= 170 && meanHue <= 250) scoreBlue++;       // blue / cyan
+      if (meanBrightness >= 60 && meanBrightness <= 230) scoreBlue++;
+      if (meanGray >= 70 && meanGray <= 230) scoreBlue++;
+      const bluishWater = scoreBlue >= 2;
+
+      const clearBottleWater =
+        meanSat <= 22 &&                               // almost colourless
+        meanBrightness >= 120 && meanBrightness <= 255 &&
+        meanGray >= 90 && meanGray <= 255;
+
+      const stronglyColoredNonBlue =
+        meanSat > 45 && !(meanHue >= 160 && meanHue <= 260);
+
+      if (bluishWater || clearBottleWater) return "water";
+      if (stronglyColoredNonBlue) return "non_water";
+
+      return "non_water";
+    }
+
+    function handleMetrics(metrics) {
+      const regionType = classifyRegion(metrics);
+      const sample = convertMetricsToWaterParameters(metrics, regionType);
+      addSample(sample);
+    }
+
+    // ================= Helper: draw to display canvas =======
+    function drawToDisplayCanvas(source) {
+      let width =
+        source.naturalWidth ||
+        source.videoWidth ||
+        source.width ||
+        source.clientWidth ||
+        320;
+      let height =
+        source.naturalHeight ||
+        source.videoHeight ||
+        source.height ||
+        source.clientHeight ||
+        240;
+
+      const maxWidth = 400;
+      const maxHeight = 230;
+      const scale = Math.min(maxWidth / width, maxHeight / height, 1);
+
+      const drawWidth = width * scale;
+      const drawHeight = height * scale;
+
+      displayCanvas.width = drawWidth;
+      displayCanvas.height = drawHeight;
+      displayCtx = displayCanvas.getContext("2d");
+      displayCtx.clearRect(0, 0, drawWidth, drawHeight);
+      displayCtx.drawImage(source, 0, 0, drawWidth, drawHeight);
+
+      displayCanvas.style.display = "block";
+      webcamVideo.style.display = "none";
+      previewPlaceholder.style.display = "none";
+      selectionRect.style.display = "none";
+    }
+
+    // ================= Image Upload =========================
+    fileInput.addEventListener("change", (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          drawToDisplayCanvas(img);
+
+          withAnalysisAnimation(() => {
+            const metrics = analyzeImageMetrics(displayCanvas);
+            handleMetrics(metrics);
+          });
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // =============== Webcam Handling ========================
+    async function startWebcam() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        alert("Webcam is not supported in this browser.");
+        return;
+      }
+
+      try {
+        webcamStream = await navigator.mediaDevices.getUserMedia({ video: true });
+        webcamVideo.srcObject = webcamStream;
+        webcamVideo.style.display = "block";
+        displayCanvas.style.display = "none";
+        previewPlaceholder.style.display = "none";
+        selectionRect.style.display = "none";
+
+        startWebcamBtn.textContent = "Stop Webcam";
+        captureWebcamBtn.disabled = false;
+      } catch (err) {
+        console.error(err);
+        alert("Unable to access webcam. Check permissions.");
+      }
+    }
+
+    function stopWebcam() {
+      if (webcamStream) {
+        webcamStream.getTracks().forEach((t) => t.stop());
+        webcamStream = null;
+      }
+      webcamVideo.srcObject = null;
+      webcamVideo.style.display = "none";
+
+      startWebcamBtn.textContent = "Start Webcam";
+      captureWebcamBtn.disabled = true;
+
+      if (samples.length === 0 && displayCanvas.style.display === "none") {
+        previewPlaceholder.style.display = "block";
+      }
+    }
+
+    startWebcamBtn.addEventListener("click", () => {
+      if (webcamStream) {
+        stopWebcam();
+      } else {
+        startWebcam();
+      }
+    });
+
+    captureWebcamBtn.addEventListener("click", () => {
+      if (!webcamStream) {
+        alert("Start the webcam first.");
+        return;
+      }
+
+      drawToDisplayCanvas(webcamVideo);
+
+      withAnalysisAnimation(() => {
+        const metrics = analyzeImageMetrics(displayCanvas);
+        handleMetrics(metrics);
+      });
+    });
+
+    // ======== Crop Selection for water region =======
+    displayCanvas.addEventListener("mousedown", (e) => {
+      if (displayCanvas.style.display === "none" || displayCanvas.width === 0) return;
+      isSelecting = true;
+      const rectCanvas = displayCanvas.getBoundingClientRect();
+      startXCanvas = e.clientX - rectCanvas.left;
+      startYCanvas = e.clientY - rectCanvas.top;
+      currentSelection = { x: startXCanvas, y: startYCanvas, width: 0, height: 0 };
+    });
+
+    displayCanvas.addEventListener("mousemove", (e) => {
+      if (!isSelecting) return;
+      const rectCanvas = displayCanvas.getBoundingClientRect();
+      const x = e.clientX - rectCanvas.left;
+      const y = e.clientY - rectCanvas.top;
+
+      const selX = Math.min(startXCanvas, x);
+      const selY = Math.min(startYCanvas, y);
+      const selW = Math.abs(x - startXCanvas);
+      const selH = Math.abs(y - startYCanvas);
+
+      currentSelection = { x: selX, y: selY, width: selW, height: selH };
+
+      const offsetLeft = displayCanvas.offsetLeft;
+      const offsetTop = displayCanvas.offsetTop;
+
+      selectionRect.style.left = (offsetLeft + selX) + "px";
+      selectionRect.style.top = (offsetTop + selY) + "px";
+      selectionRect.style.width = selW + "px";
+      selectionRect.style.height = selH + "px";
+      selectionRect.style.display = "block";
+    });
+
+    window.addEventListener("mouseup", () => {
+      if (!isSelecting) return;
+      isSelecting = false;
+
+      if (!currentSelection ||
+          currentSelection.width < 10 ||
+          currentSelection.height < 10) {
+        selectionRect.style.display = "none";
+        currentSelection = null;
+        return;
+      }
+
+      analyzeSelectedRegion(currentSelection);
+    });
+
+    function analyzeSelectedRegion(roi) {
+      if (displayCanvas.style.display === "none" || displayCanvas.width === 0) return;
+
+      withAnalysisAnimation(() => {
+        const metrics = analyzeImageMetrics(displayCanvas, roi);
+        handleMetrics(metrics);
+      });
+    }
+
+    // =========== Analyze Image (Hue, brightness, gray, sat) ======
+    function analyzeImageMetrics(source, roi = null) {
+      let srcWidth =
+        source.naturalWidth ||
+        source.videoWidth ||
+        source.width ||
+        source.clientWidth ||
+        320;
+      let srcHeight =
+        source.naturalHeight ||
+        source.videoHeight ||
+        source.height ||
+        source.clientHeight ||
+        240;
+
+      let sx = 0;
+      let sy = 0;
+      let sw = srcWidth;
+      let sh = srcHeight;
+
+      if (roi) {
+        sx = roi.x;
+        sy = roi.y;
+        sw = roi.width;
+        sh = roi.height;
+      }
+
+      let width = sw;
+      let height = sh;
+
+      const maxSize = 256;
+      if (width > height && width > maxSize) {
+        height = (height * maxSize) / width;
+        width = maxSize;
+      } else if (height > width && height > maxSize) {
+        width = (width * maxSize) / height;
+        height = maxSize;
+      } else if (width > maxSize && height > maxSize) {
+        width = maxSize;
+        height = maxSize;
+      }
+
+      analysisCanvas.width = width;
+      analysisCanvas.height = height;
+
+      const ctx = analysisCanvas.getContext("2d");
+      ctx.clearRect(0, 0, width, height);
+      ctx.drawImage(source, sx, sy, sw, sh, 0, 0, width, height);
+
+      const imageData = ctx.getImageData(0, 0, width, height);
+      const data = imageData.data;
+
+      let sumHue = 0;
+      let sumBrightness = 0;
+      let sumGray = 0;
+      let sumSat = 0;
+      let count = 0;
+
+      const step = 4 * 4;
+      for (let i = 0; i < data.length; i += step) {
+        const r = data[i];
+        const g = data[i + 1];
+        const b = data[i + 2];
+
+        const hsv = rgbToHsv(r, g, b);
+        const hue = hsv.h;
+        const sat = hsv.s * 100; // 0–100
+
+        const brightness = (r + g + b) / 3;
+        const gray = 0.299 * r + 0.587 * g + 0.114 * b;
+
+        sumHue += hue;
+        sumBrightness += brightness;
+        sumGray += gray;
+        sumSat += sat;
+        count++;
+      }
+
+      const meanHue = sumHue / count;
+      const meanBrightness = sumBrightness / count;
+      const meanGray = sumGray / count;
+      const meanSat = sumSat / count;
+
+      return { meanHue, meanBrightness, meanGray, meanSat };
+    }
+
+    // Detect "algae / greenish" water
+    function isAlgaeSuspected(metrics) {
+      const { meanHue, meanBrightness, meanGray, meanSat } = metrics;
+
+      const greenish = meanHue >= 80 && meanHue <= 160;
+      const saturated = meanSat >= 35;
+      const notTooDark = meanBrightness > 40;
+      const notTooBright = meanBrightness < 220;
+      const turbidEnough = meanGray < 200;
+
+      return greenish && saturated && notTooDark && notTooBright && turbidEnough;
+    }
+
+    // ====== Quality Evaluation function =====================
+    function evaluateQuality(pH, turbidity, dissolvedOxygen, nitrate) {
+      let result = "Good";
+      if (pH < acceptableLimits.pH[0] || pH > acceptableLimits.pH[1]) {
+        result = "Poor (pH out of range)";
+      } else if (turbidity > acceptableLimits.Turbidity[1] ||
+                 turbidity < acceptableLimits.Turbidity[0]) {
+        result = "Poor (Turbidity out of range)";
+      } else if (dissolvedOxygen < acceptableLimits.Dissolved_Oxygen[0]) {
+        result = "Poor (Dissolved Oxygen too low)";
+      } else if (dissolvedOxygen > acceptableLimits.Dissolved_Oxygen[1]) {
+        result = "Poor (Dissolved Oxygen too high)";
+      } else if (nitrate < acceptableLimits.Nitrate[0] ||
+                 nitrate > acceptableLimits.Nitrate[1]) {
+        result = "Poor (Nitrate out of range)";
+      }
+      return result;
+    }
+
+    // ====== Convert Metrics -> Parameters (water / non-water) ====
+    function convertMetricsToWaterParameters(metrics, regionType = "water") {
+      const { meanHue, meanBrightness, meanGray } = metrics;
+
+      let pH = 6.5 + (meanHue / 360.0) * 2;
+      pH = clamp(pH, 6, 8);
+
+      let dissolvedOxygen = 6 + (meanBrightness / 255.0) * 3;
+      dissolvedOxygen = clamp(dissolvedOxygen, 5, 10);
+
+      const turbidity = meanGray;
+      let nitrate = 4 + Math.random() * 6;
+
+      let result;
+
+      if (regionType === "water") {
+        result = evaluateQuality(pH, turbidity, dissolvedOxygen, nitrate);
+        if (isAlgaeSuspected(metrics)) {
+          result = "Poor (Possible algal / greenish water)";
+        }
+      } else if (regionType === "human") {
+        result = "Non-water (Human region detected)";
+      } else {
+        result = "Non-water (Background / object)";
+      }
+
+      sampleCount++;
+      const sampleName = "Sample " + sampleCount;
+
+      return {
+        name: sampleName,
+        pH: Number(pH.toFixed(2)),
+        turbidity: Number(turbidity.toFixed(2)),
+        do: Number(dissolvedOxygen.toFixed(2)),
+        nitrate: Number(nitrate.toFixed(2)),
+        quality: result
+      };
+    }
+
+    // ================= Summary ===========================
+    function updateSummary() {
+      const total = samples.length;
+      const good = samples.filter(s => s.quality.startsWith("Good")).length;
+      const poor = total - good;
+
+      summaryTotal.textContent = total;
+      summaryGood.textContent = good;
+      summaryPoor.textContent = poor;
+      summaryUpdated.textContent = total === 0 ? "–" : new Date().toLocaleTimeString();
+    }
+
+    // ================= Add Sample & Update UI ================
+    function addSample(sample) {
+      samples.push(sample);
+      updateStatCards(sample);
+      updateSampleInfo(sample);
+      populateTable();
+      updateChart();
+      updatePieChart();
+      updateSummary();
+    }
+
+    function updateSampleInfo(sample) {
+      latestSampleInfo.textContent =
+        `${sample.name}: pH ${sample.pH}, Turbidity ${sample.turbidity}, ` +
+        `DO ${sample.do} mg/L, Nitrate ${sample.nitrate} mg/L.`;
+
+      latestQuality.textContent = "Assessment: " + sample.quality;
+      latestQuality.classList.remove("quality-good", "quality-poor", "visible");
+
+      if (sample.quality.startsWith("Good")) {
+        latestQuality.classList.add("quality-good");
+      } else {
+        latestQuality.classList.add("quality-poor");
+      }
+      void latestQuality.offsetWidth;
+      latestQuality.classList.add("visible");
+    }
+
+    function setStatus(element, level, text) {
+      element.classList.remove("status-good", "status-warning", "status-bad");
+      if (level === "good") {
+        element.classList.add("status-good");
+      } else if (level === "warning") {
+        element.classList.add("status-warning");
+      } else {
+        element.classList.add("status-bad");
+      }
+      element.textContent = text;
+    }
+
+    function updateStatCards(sample) {
+      statPH.textContent = sample.pH.toFixed(2);
+      statTurbidity.textContent = sample.turbidity.toFixed(2);
+      statDO.textContent = sample.do.toFixed(2);
+      statNitrate.textContent = sample.nitrate.toFixed(2);
+
+      if (sample.pH >= acceptableLimits.pH[0] && sample.pH <= acceptableLimits.pH[1]) {
+        setStatus(statPHStatus, "good", `Within ${acceptableLimits.pH[0]}–${acceptableLimits.pH[1]}`);
+      } else {
+        setStatus(statPHStatus, "bad", "Out of acceptable range");
+      }
+
+      if (sample.turbidity >= acceptableLimits.Turbidity[0] &&
+          sample.turbidity <= acceptableLimits.Turbidity[1]) {
+        setStatus(
+          statTurbidityStatus,
+          "good",
+          `${acceptableLimits.Turbidity[0]}–${acceptableLimits.Turbidity[1]}`
+        );
+      } else {
+        setStatus(statTurbidityStatus, "bad", "Out of acceptable range");
+      }
+
+      if (sample.do >= acceptableLimits.Dissolved_Oxygen[0] &&
+          sample.do <= acceptableLimits.Dissolved_Oxygen[1]) {
+        setStatus(
+          statDOStatus,
+          "good",
+          `${acceptableLimits.Dissolved_Oxygen[0]}–${acceptableLimits.Dissolved_Oxygen[1]} mg/L`
+        );
+      } else if (sample.do < acceptableLimits.Dissolved_Oxygen[0]) {
+        setStatus(statDOStatus, "bad", "Below minimum");
+      } else {
+        setStatus(statDOStatus, "warning", "Above maximum");
+      }
+
+      if (sample.nitrate >= acceptableLimits.Nitrate[0] &&
+          sample.nitrate <= acceptableLimits.Nitrate[1]) {
+        setStatus(
+          statNitrateStatus,
+          "good",
+          `${acceptableLimits.Nitrate[0]}–${acceptableLimits.Nitrate[1]} mg/L`
+        );
+      } else {
+        setStatus(statNitrateStatus, "bad", "Out of acceptable range");
+      }
+    }
+
+    // ================= Table ================================
+    function populateTable() {
+      const tbody = document.getElementById("dataTableBody");
+      tbody.innerHTML = "";
+
+      samples.forEach((s, idx) => {
+        const tr = document.createElement("tr");
+        const isGood = s.quality.startsWith("Good");
+        if (idx === samples.length - 1) {
+          tr.classList.add("table-row-latest");
+        }
+        tr.innerHTML = `
+          <td>${s.name}</td>
+          <td>${s.pH.toFixed(2)}</td>
+          <td>${s.turbidity.toFixed(2)}</td>
+          <td>${s.do.toFixed(2)}</td>
+          <td>${s.nitrate.toFixed(2)}</td>
+          <td>
+            <span class="quality-badge ${isGood ? "good" : "poor"}">
+              ${s.quality}
+            </span>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ================= Bar/Line Chart =======================
+    function getParameterMeta(key) {
+      switch (key) {
+        case "pH": return { label: "pH Level", unit: "pH" };
+        case "turbidity": return { label: "Turbidity (Gray)", unit: "Index (0–255)" };
+        case "do": return { label: "Dissolved Oxygen", unit: "mg/L" };
+        case "nitrate": return { label: "Nitrate", unit: "mg/L" };
+        default: return { label: key, unit: "" };
+      }
+    }
+
+    function updateChart() {
+      const canvas = document.getElementById("waterChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      if (waterChart) {
+        waterChart.destroy();
+      }
+
+      if (samples.length === 0) {
+        if (noChartData) noChartData.style.display = "block";
+        return;
+      } else {
+        if (noChartData) noChartData.style.display = "none";
+      }
+
+      const paramKey = parameterSelect.value;
+      const meta = getParameterMeta(paramKey);
+      const labels = samples.map((s) => s.name);
+      const values = samples.map((s) => s[paramKey]);
+      const colors = getChartColors();
+
+      waterChart = new Chart(ctx, {
+        type: chartType,
+        data: {
+          labels,
+          datasets: [{
+            label: meta.label,
+            data: values,
+            borderWidth: 1,
+            borderRadius: chartType === "bar" ? 6 : 0,
+            tension: chartType === "line" ? 0.25 : 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              ticks: { color: colors.text },
+              grid: { display: chartType === "bar" ? false : true, color: colors.grid }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { color: colors.text },
+              grid: { color: colors.grid },
+              title: {
+                display: true,
+                text: meta.unit,
+                color: colors.text,
+                font: { size: 11 }
+              }
+            }
+          },
+          plugins: {
+            legend: { labels: { color: colors.text } },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  return context.parsed.y + " " + meta.unit;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ================= Pie (Doughnut) Chart =================
+    function normalizeForPie(sample) {
+      const pHNorm = clamp((sample.pH - 4) / (10 - 4) * 100, 0, 100);
+      const turbNorm = clamp(sample.turbidity / 200 * 100, 0, 100);
+      const doNorm = clamp((sample.do - 3) / (12 - 3) * 100, 0, 100);
+      const nitrateNorm = clamp(sample.nitrate / 20 * 100, 0, 100);
+
+      return {
+        labels: ["pH", "Turbidity", "Dissolved Oxygen", "Nitrate"],
+        values: [pHNorm, turbNorm, doNorm, nitrateNorm]
+      };
+    }
+
+    function updatePieChart() {
+      const canvas = document.getElementById("pieChart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      if (pieChart) {
+        pieChart.destroy();
+      }
+
+      if (samples.length === 0) {
+        return;
+      }
+
+      const latest = samples[samples.length - 1];
+      const norm = normalizeForPie(latest);
+      const colors = getChartColors();
+
+      pieChart = new Chart(ctx, {
+        type: "doughnut",
+        data: {
+          labels: norm.labels,
+          datasets: [{
+            data: norm.values,
+            backgroundColor: ["#60a5fa", "#f97316", "#22c55e", "#eab308"]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: "bottom",
+              labels: { color: colors.text, boxWidth: 12, font: { size: 11 } }
+            },
+            tooltip: {
+              callbacks: {
+                label: function (context) {
+                  return context.label + ": " +
+                    context.parsed.toFixed(1) + "% (normalized)";
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+
+    // ============== Limits Settings Handling =================
+    function loadLimitsIntoInputs() {
+      phMinInput.value = acceptableLimits.pH[0];
+      phMaxInput.value = acceptableLimits.pH[1];
+      turbMinInput.value = acceptableLimits.Turbidity[0];
+      turbMaxInput.value = acceptableLimits.Turbidity[1];
+      doMinInput.value = acceptableLimits.Dissolved_Oxygen[0];
+      doMaxInput.value = acceptableLimits.Dissolved_Oxygen[1];
+      niMinInput.value = acceptableLimits.Nitrate[0];
+      niMaxInput.value = acceptableLimits.Nitrate[1];
+    }
+
+    function applyLimitsFromInputs() {
+      const phMin = parseFloat(phMinInput.value);
+      const phMax = parseFloat(phMaxInput.value);
+      const turbMin = parseFloat(turbMinInput.value);
+      const turbMax = parseFloat(turbMaxInput.value);
+      const doMin = parseFloat(doMinInput.value);
+      const doMax = parseFloat(doMaxInput.value);
+      const niMin = parseFloat(niMinInput.value);
+      const niMax = parseFloat(niMaxInput.value);
+
+      if (
+        isNaN(phMin) || isNaN(phMax) ||
+        isNaN(turbMin) || isNaN(turbMax) ||
+        isNaN(doMin) || isNaN(doMax) ||
+        isNaN(niMin) || isNaN(niMax)
+      ) {
+        alert("Please fill all limit values correctly.");
+        return;
+      }
+      if (phMin >= phMax || turbMin >= turbMax || doMin >= doMax || niMin >= niMax) {
+        alert("Min should be less than Max for all limits.");
+        return;
+      }
+
+      acceptableLimits.pH = [phMin, phMax];
+      acceptableLimits.Turbidity = [turbMin, turbMax];
+      acceptableLimits.Dissolved_Oxygen = [doMin, doMax];
+      acceptableLimits.Nitrate = [niMin, niMax];
+
+      recomputeQualityAllSamples();
+      populateTable();
+      if (samples.length > 0) {
+        const latest = samples[samples.length - 1];
+        updateStatCards(latest);
+        updateSampleInfo(latest);
+      }
+      updatePieChart();
+      updateChart();
+      updateSummary();
+    }
+
+    function recomputeQualityAllSamples() {
+      samples = samples.map((s) => {
+        // Only re-evaluate "real water" samples. Non-water keep their label.
+        if (s.quality.startsWith("Non-water")) {
+          return s;
+        }
+        const newQuality = evaluateQuality(s.pH, s.turbidity, s.do, s.nitrate);
+        return { ...s, quality: newQuality };
+      });
+    }
+
+    // ============== Report Generation =======================
+    function generateReportText() {
+      let lines = [];
+      lines.push("WATER QUALITY IMAGE ANALYSIS REPORT");
+      lines.push("===================================");
+      lines.push("Generated at: " + new Date().toLocaleString());
+      lines.push("");
+
+      lines.push("Current Acceptable Limits:");
+      lines.push(`  pH: ${acceptableLimits.pH[0]} – ${acceptableLimits.pH[1]}`);
+      lines.push(`  Turbidity (Gray): ${acceptableLimits.Turbidity[0]} – ${acceptableLimits.Turbidity[1]}`);
+      lines.push(`  Dissolved Oxygen (mg/L): ${acceptableLimits.Dissolved_Oxygen[0]} – ${acceptableLimits.Dissolved_Oxygen[1]}`);
+      lines.push(`  Nitrate (mg/L): ${acceptableLimits.Nitrate[0]} – ${acceptableLimits.Nitrate[1]}`);
+      lines.push("");
+
+      if (samples.length === 0) {
+        lines.push("No samples analysed yet.");
+      } else {
+        lines.push(`Total Samples: ${samples.length}`);
+        lines.push("");
+        lines.push("Sample Details:");
+        lines.push("Name\tpH\tTurbidity(Gray)\tDO(mg/L)\tNitrate(mg/L)\tQuality");
+
+        samples.forEach((s) => {
+          lines.push(
+            `${s.name}\t${s.pH.toFixed(2)}\t${s.turbidity.toFixed(2)}\t${s.do.toFixed(2)}\t${s.nitrate.toFixed(2)}\t${s.quality}`
+          );
+        });
+      }
+
+      return lines.join("\n");
+    }
+
+    function downloadReport() {
+      const reportText = generateReportText();
+      const blob = new Blob([reportText], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "water_quality_report.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // ================= Events ===============================
+    parameterSelect.addEventListener("change", updateChart);
+
+    resetBtn.addEventListener("click", () => {
+      parameterSelect.value = "pH";
+      chartType = "bar";
+      document.querySelector('input[name="chartType"][value="bar"]').checked = true;
+      updateChart();
+      updatePieChart();
+    });
+
+    themeToggle.addEventListener("click", () => {
+      const nextTheme = currentTheme === "light" ? "dark" : "light";
+      applyTheme(nextTheme);
+    });
+
+    applyLimitsBtn.addEventListener("click", applyLimitsFromInputs);
+    downloadReportBtn.addEventListener("click", downloadReport);
+
+    // ================= Init ================================
+    (function init() {
+      const savedTheme = localStorage.getItem("waterDashboardTheme") || "light";
+      applyTheme(savedTheme);
+      loadLimitsIntoInputs();
+      updateSummary();
+    })();
+  </script>
+</body>
+</html>
